@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Formato de Orden de Compra</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f0f0f; --surface: #181818; --surface2: #222222; --border: #2e2e2e;
+    --accent: #e8ff3c; --accent2: #ff6b35; --text: #f0f0f0; --muted: #777;
+    --green: #3cffa0; --red: #ff4d6d; --blue: #5bc8ff;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'Syne', sans-serif; min-height: 100vh; }
+
+  /* HEADER */
+  .header {
+    background: var(--surface); border-bottom: 2px solid var(--accent);
+    padding: 16px 28px; display: flex; align-items: center; justify-content: space-between;
+    position: sticky; top: 0; z-index: 100; gap: 12px; flex-wrap: wrap;
+  }
+  .header-left h1 { font-size: 20px; font-weight: 800; letter-spacing: -0.5px; color: var(--accent); }
+  .header-left p { font-size: 11px; color: var(--muted); font-family: 'DM Mono', monospace; margin-top: 2px; }
+  .header-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+  .summary-pill {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 6px; padding: 6px 14px; text-align: center; min-width: 80px;
+  }
+  .summary-pill .label { font-size: 9px; color: var(--muted); font-family: 'DM Mono', monospace; text-transform: uppercase; letter-spacing: 1px; }
+  .summary-pill .value { font-size: 16px; font-weight: 700; color: var(--accent); font-family: 'DM Mono', monospace; }
+  .summary-pill.warn .value { color: var(--accent2); }
+  .summary-pill.danger .value { color: var(--red); }
+  .summary-pill.ok .value { color: var(--green); }
+
+  .btn-order {
+    background: var(--accent); color: #000; border: none; padding: 10px 22px;
+    font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700; letter-spacing: 0.5px;
+    cursor: pointer; border-radius: 4px; transition: all 0.15s; white-space: nowrap;
+  }
+  .btn-order:hover { background: #d4eb00; transform: translateY(-1px); }
+
+  /* CONTAINER PANEL */
+  .container-panel {
+    background: var(--surface); border-bottom: 1px solid var(--border);
+    padding: 14px 28px; display: flex; align-items: center; gap: 20px; flex-wrap: wrap;
+  }
+  .container-panel .panel-title {
+    font-size: 10px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase;
+    color: var(--blue); font-family: 'DM Mono', monospace; white-space: nowrap;
+  }
+  .container-bar-wrap { flex: 1; min-width: 220px; }
+  .bar-labels { display: flex; justify-content: space-between; margin-bottom: 4px; }
+  .bar-labels span { font-size: 10px; font-family: 'DM Mono', monospace; color: var(--muted); }
+  .bar-labels span.used { color: var(--text); font-weight: 600; }
+  .bar-track { height: 10px; background: var(--surface2); border-radius: 99px; overflow: hidden; border: 1px solid var(--border); }
+  .bar-fill { height: 100%; border-radius: 99px; transition: width 0.3s ease, background 0.3s; background: var(--green); }
+  .bar-fill.warn { background: var(--accent); }
+  .bar-fill.danger { background: var(--red); }
+  .bar-label-text { font-size: 10px; color: var(--muted); margin-top: 3px; font-family: 'DM Mono', monospace; }
+
+  .container-stats { display: flex; gap: 16px; flex-wrap: wrap; }
+  .cstat { text-align: center; }
+  .cstat .cl { font-size: 9px; color: var(--muted); font-family: 'DM Mono', monospace; text-transform: uppercase; letter-spacing: 1px; }
+  .cstat .cv { font-size: 14px; font-weight: 700; font-family: 'DM Mono', monospace; }
+  .cstat .cv.ok { color: var(--green); }
+  .cstat .cv.warn { color: var(--accent); }
+  .cstat .cv.danger { color: var(--red); }
+
+  /* SEARCH */
+  .search-bar {
+    background: var(--surface); border-bottom: 1px solid var(--border);
+    padding: 10px 28px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+  }
+  .search-input {
+    background: var(--surface2); border: 1px solid var(--border); color: var(--text);
+    padding: 7px 12px; font-family: 'DM Mono', monospace; font-size: 12px;
+    border-radius: 4px; width: 240px; outline: none; transition: border-color 0.2s;
+  }
+  .search-input:focus { border-color: var(--accent); }
+  .filter-btn {
+    background: var(--surface2); border: 1px solid var(--border); color: var(--muted);
+    padding: 7px 12px; font-family: 'Syne', sans-serif; font-size: 11px; font-weight: 600;
+    cursor: pointer; border-radius: 4px; transition: all 0.15s;
+  }
+  .filter-btn.active, .filter-btn:hover { border-color: var(--accent); color: var(--accent); background: rgba(232,255,60,0.07); }
+  .only-selected {
+    background: var(--surface2); border: 1px solid var(--border); color: var(--muted);
+    padding: 7px 12px; font-family: 'Syne', sans-serif; font-size: 11px; font-weight: 600;
+    cursor: pointer; border-radius: 4px; transition: all 0.15s; margin-left: auto;
+  }
+  .only-selected.active { border-color: var(--green); color: var(--green); background: rgba(60,255,160,0.07); }
+
+  /* TABLE */
+  .table-wrap { padding: 20px 28px; }
+  .category-header { display: flex; align-items: center; gap: 12px; padding: 12px 0 6px; margin-top: 8px; }
+  .category-header h2 { font-size: 10px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--accent2); font-family: 'DM Mono', monospace; }
+  .category-header .line { flex: 1; height: 1px; background: var(--border); }
+  table { width: 100%; border-collapse: collapse; }
+  thead th { font-size: 9px; font-family: 'DM Mono', monospace; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--border); }
+  thead th.right { text-align: right; }
+  thead th.center { text-align: center; }
+  tbody tr { border-bottom: 1px solid #1a1a1a; transition: background 0.1s; }
+  tbody tr:hover { background: rgba(255,255,255,0.02); }
+  tbody tr.selected { background: rgba(232,255,60,0.04); }
+  td { padding: 6px 8px; font-size: 12px; vertical-align: middle; }
+  .td-product { font-weight: 600; font-size: 12px; max-width: 240px; }
+  .td-desc { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--muted); }
+  .td-freshness { font-family: 'DM Mono', monospace; font-size: 10px; color: #888; }
+  .td-dim { font-family: 'DM Mono', monospace; font-size: 10px; color: #666; text-align: center; }
+  .td-price { font-family: 'DM Mono', monospace; font-size: 11px; text-align: right; }
+  .td-total { font-family: 'DM Mono', monospace; font-size: 12px; font-weight: 700; text-align: right; color: var(--accent); }
+  .td-total.zero { color: var(--muted); }
+  .qty-cell { text-align: center; }
+  .qty-control { display: inline-flex; align-items: center; border: 1px solid var(--border); border-radius: 4px; overflow: hidden; background: var(--surface2); }
+  .qty-btn { background: none; border: none; color: var(--muted); width: 24px; height: 26px; cursor: pointer; font-size: 15px; display: flex; align-items: center; justify-content: center; transition: all 0.1s; font-family: monospace; }
+  .qty-btn:hover { background: var(--border); color: var(--text); }
+  .qty-input { background: none; border: none; border-left: 1px solid var(--border); border-right: 1px solid var(--border); color: var(--text); font-family: 'DM Mono', monospace; font-size: 12px; font-weight: 500; width: 42px; height: 26px; text-align: center; outline: none; }
+  .qty-input:focus { background: rgba(232,255,60,0.06); color: var(--accent); }
+  .no-dim { color: #3a3a3a; font-size: 10px; font-family: 'DM Mono', monospace; }
+
+  /* ORDER MODAL */
+  .order-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.88); z-index: 200; align-items: center; justify-content: center; padding: 20px; }
+  .order-overlay.open { display: flex; }
+  .order-modal { background: var(--surface); border: 2px solid var(--accent); border-radius: 8px; width: 100%; max-width: 900px; max-height: 92vh; display: flex; flex-direction: column; overflow: hidden; }
+  .order-modal-header { padding: 18px 24px; border-bottom: 1px solid var(--border); display: flex; align-items: flex-start; justify-content: space-between; }
+  .order-modal-header h2 { font-size: 18px; font-weight: 800; color: var(--accent); }
+  .order-modal-header p { font-size: 11px; color: var(--muted); font-family: 'DM Mono', monospace; margin-top: 2px; }
+  .btn-close { background: none; border: 1px solid var(--border); color: var(--muted); width: 30px; height: 30px; border-radius: 4px; cursor: pointer; font-size: 16px; display: flex; align-items: center; justify-content: center; transition: all 0.15s; }
+  .btn-close:hover { border-color: var(--red); color: var(--red); }
+
+  /* Container summary in modal */
+  .order-container-summary {
+    background: rgba(91,200,255,0.06); border: 1px solid rgba(91,200,255,0.2);
+    margin: 14px 24px 0; border-radius: 6px; padding: 12px 16px;
+    display: flex; gap: 24px; flex-wrap: wrap; align-items: center;
+  }
+  .order-container-summary .ocs-title { font-size: 10px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--blue); font-family: 'DM Mono', monospace; white-space: nowrap; }
+  .ocs-stat { text-align: center; }
+  .ocs-stat .l { font-size: 9px; color: var(--muted); font-family: 'DM Mono', monospace; text-transform: uppercase; }
+  .ocs-stat .v { font-size: 15px; font-weight: 700; font-family: 'DM Mono', monospace; }
+  .ocs-stat .v.ok { color: var(--green); } .ocs-stat .v.warn { color: var(--accent); } .ocs-stat .v.danger { color: var(--red); }
+  .ocs-bar-wrap { flex: 1; min-width: 160px; }
+  .ocs-bar-label { font-size: 9px; color: var(--muted); font-family: 'DM Mono', monospace; margin-bottom: 3px; }
+  .ocs-bar-track { height: 8px; background: #111; border-radius: 99px; overflow: hidden; margin-bottom: 6px; }
+  .ocs-bar-fill { height: 100%; border-radius: 99px; transition: width 0.4s; }
+  .ocs-bar-fill.ok { background: var(--green); } .ocs-bar-fill.warn { background: var(--accent); } .ocs-bar-fill.danger { background: var(--red); }
+
+  .order-modal-body { overflow-y: auto; flex: 1; padding: 0 24px 16px; }
+  .order-table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+  .order-table th { font-size: 9px; font-family: 'DM Mono', monospace; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); text-align: left; padding: 7px 6px; border-bottom: 1px solid var(--border); }
+  .order-table th.r { text-align: right; }
+  .order-table td { padding: 8px 6px; font-size: 12px; border-bottom: 1px solid #1e1e1e; }
+  .order-table td.r { text-align: right; font-family: 'DM Mono', monospace; }
+  .order-table td.bold { font-weight: 700; font-family: 'DM Mono', monospace; color: var(--accent); }
+
+  .order-modal-footer { padding: 14px 24px; border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .totals-grid { display: flex; gap: 20px; flex-wrap: wrap; }
+  .total-item .label { font-size: 9px; color: var(--muted); font-family: 'DM Mono', monospace; text-transform: uppercase; letter-spacing: 1px; }
+  .total-item .value { font-size: 18px; font-weight: 700; font-family: 'DM Mono', monospace; }
+  .total-item.main .value { color: var(--accent); font-size: 22px; }
+  .btn-print { background: var(--accent); color: #000; border: none; padding: 9px 20px; font-family: 'Syne', sans-serif; font-size: 12px; font-weight: 700; cursor: pointer; border-radius: 4px; transition: all 0.15s; }
+  .btn-print:hover { background: #d4eb00; }
+  .empty-state { text-align: center; padding: 50px 20px; color: var(--muted); }
+  .empty-state p { font-size: 13px; margin-top: 8px; }
+
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  tbody tr { animation: fadeIn 0.12s ease both; }
+
+  /* FREIGHT PANEL */
+  .freight-panel {
+    background: var(--surface); border-bottom: 1px solid var(--border);
+    padding: 0 28px;
+  }
+  .freight-toggle {
+    display: flex; align-items: center; gap: 10px; padding: 10px 0;
+    cursor: pointer; user-select: none;
+  }
+  .freight-toggle-title {
+    font-size: 10px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase;
+    color: #c084fc; font-family: 'DM Mono', monospace;
+  }
+  .freight-toggle-arrow { font-size: 10px; color: var(--muted); transition: transform 0.2s; }
+  .freight-toggle-arrow.open { transform: rotate(180deg); }
+  .freight-summary-inline { display: flex; gap: 16px; margin-left: auto; flex-wrap: wrap; align-items: center; }
+  .fsi { text-align: right; }
+  .fsi .fl { font-size: 9px; color: var(--muted); font-family: 'DM Mono', monospace; text-transform: uppercase; }
+  .fsi .fv { font-size: 13px; font-weight: 700; font-family: 'DM Mono', monospace; color: #c084fc; }
+
+  .freight-body { display: none; padding-bottom: 16px; }
+  .freight-body.open { display: block; }
+
+  .freight-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 20px;
+  }
+  @media (max-width: 700px) { .freight-grid { grid-template-columns: 1fr; } }
+
+  .freight-section-title {
+    font-size: 9px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase;
+    color: var(--muted); font-family: 'DM Mono', monospace; margin-bottom: 10px;
+    padding-bottom: 6px; border-bottom: 1px solid var(--border);
+  }
+
+  .freight-row {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 8px; gap: 8px;
+  }
+  .freight-row label {
+    font-size: 11px; color: var(--text); flex: 1; min-width: 0;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .freight-row label span { font-size: 9px; color: var(--muted); margin-left: 4px; }
+  .freight-input {
+    background: var(--surface2); border: 1px solid var(--border); color: var(--text);
+    font-family: 'DM Mono', monospace; font-size: 12px; font-weight: 600;
+    width: 100px; padding: 4px 8px; border-radius: 4px; text-align: right; outline: none;
+    transition: border-color 0.15s;
+  }
+  .freight-input:focus { border-color: #c084fc; }
+
+  .freight-tcx-row {
+    display: flex; align-items: center; gap: 10px; margin-top: 12px;
+    padding: 8px 12px; background: var(--surface2); border-radius: 6px;
+    border: 1px solid var(--border);
+  }
+  .freight-tcx-row label { font-size: 11px; color: var(--text); flex: 1; }
+  .freight-tcx-row label span { font-size: 9px; color: var(--muted); display: block; }
+
+  .freight-totals {
+    margin-top: 14px; padding: 12px 14px;
+    background: rgba(192,132,252,0.07); border: 1px solid rgba(192,132,252,0.25);
+    border-radius: 6px; display: flex; gap: 20px; flex-wrap: wrap;
+  }
+  .ft { text-align: center; }
+  .ft .fl { font-size: 9px; color: var(--muted); font-family: 'DM Mono', monospace; text-transform: uppercase; letter-spacing: 1px; }
+  .ft .fv { font-size: 16px; font-weight: 700; font-family: 'DM Mono', monospace; color: #c084fc; }
+  .ft.highlight .fv { color: var(--accent); font-size: 20px; }
+
+  /* TIMELINE */
+  .timeline-wrap { margin-top: 14px; }
+  .timeline-title { font-size: 9px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); font-family: 'DM Mono', monospace; margin-bottom: 10px; }
+  .timeline { display: flex; align-items: flex-start; gap: 0; overflow-x: auto; padding-bottom: 4px; }
+  .tl-step {
+    display: flex; flex-direction: column; align-items: center; min-width: 90px; flex: 1;
+  }
+  .tl-connector { display: flex; align-items: center; width: 100%; margin-top: 10px; }
+  .tl-dot {
+    width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--border);
+    background: var(--surface2); flex-shrink: 0; z-index: 1; display: flex; align-items: center; justify-content: center;
+    font-size: 8px;
+  }
+  .tl-dot.active { border-color: #c084fc; background: rgba(192,132,252,0.2); }
+  .tl-dot.done { border-color: var(--green); background: rgba(60,255,160,0.15); }
+  .tl-line { flex: 1; height: 2px; background: var(--border); }
+  .tl-line.done { background: var(--green); }
+  .tl-label { font-size: 9px; color: var(--muted); font-family: 'DM Mono', monospace; text-align: center; margin-top: 6px; line-height: 1.3; padding: 0 2px; }
+  .tl-date { font-size: 10px; font-weight: 700; font-family: 'DM Mono', monospace; text-align: center; margin-top: 2px; color: var(--text); }
+  .tl-days { font-size: 9px; color: #c084fc; font-family: 'DM Mono', monospace; text-align: center; }
+
+  @media print {
+    .header, .search-bar, .container-panel, .freight-panel, .order-overlay { display: none !important; }
+    body { background: #fff; color: #000; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-left">
+    <h1>FORMATO ORDEN DE COMPRA</h1>
+    <p>Contenedor 40' HC · Ajusta cantidades y monitorea la carga en tiempo real</p>
+  </div>
+  <div class="header-right">
+    <div class="summary-pill" id="pill-cajas">
+      <div class="label">Cajas</div>
+      <div class="value" id="total-cajas">0</div>
+    </div>
+    <div class="summary-pill" id="pill-peso">
+      <div class="label">Peso kg</div>
+      <div class="value" id="total-peso">0</div>
+    </div>
+    <div class="summary-pill" id="pill-cbm">
+      <div class="label">Volumen m³</div>
+      <div class="value" id="total-cbm">0.00</div>
+    </div>
+    <div class="summary-pill">
+      <div class="label">Total MXN</div>
+      <div class="value" id="total-mxn">$0</div>
+    </div>
+    <button class="btn-order" onclick="openOrder()">VER ORDEN →</button>
+  </div>
+</div>
+
+<!-- CONTAINER PANEL -->
+<div class="container-panel">
+  <div class="panel-title">📦 CONTENEDOR 40' HC</div>
+
+  <div class="container-bar-wrap">
+    <div class="bar-labels">
+      <span>VOLUMEN</span>
+      <span class="used"><span id="bar-cbm-used">0.00</span> / 76.3 m³</span>
+    </div>
+    <div class="bar-track"><div class="bar-fill" id="bar-cbm" style="width:0%"></div></div>
+    <div class="bar-label-text" id="bar-cbm-pct">0% utilizado · quedan 76.30 m³</div>
+  </div>
+
+  <div class="container-bar-wrap">
+    <div class="bar-labels">
+      <span>PESO CARGA</span>
+      <span class="used"><span id="bar-peso-used">0</span> / 26,500 kg</span>
+    </div>
+    <div class="bar-track"><div class="bar-fill" id="bar-peso" style="width:0%"></div></div>
+    <div class="bar-label-text" id="bar-peso-pct">0% utilizado · quedan 26,500 kg</div>
+  </div>
+
+  <div class="container-stats">
+    <div class="cstat"><div class="cl">CBM libre</div><div class="cv ok" id="cs-cbm-free">76.30</div></div>
+    <div class="cstat"><div class="cl">Peso libre</div><div class="cv ok" id="cs-peso-free">26,500</div></div>
+    <div class="cstat"><div class="cl">Factor lim.</div><div class="cv" id="cs-factor" style="color:var(--muted)">—</div></div>
+  </div>
+</div>
+
+<!-- FREIGHT PANEL -->
+<div class="freight-panel">
+  <div class="freight-toggle" onclick="toggleFreight()">
+    <div class="freight-toggle-title">🚢 FLETE &amp; COSTO LANDED</div>
+    <span class="freight-toggle-arrow" id="freight-arrow">▼</span>
+    <div class="freight-summary-inline">
+      <div class="fsi"><div class="fl">Flete total</div><div class="fv" id="fsi-flete">$0 USD</div></div>
+      <div class="fsi"><div class="fl">Costo/caja landed</div><div class="fv" id="fsi-landed">—</div></div>
+    </div>
+  </div>
+  <div class="freight-body" id="freight-body">
+    <div class="freight-grid">
+      <!-- LEFT: costos -->
+      <div>
+        <div class="freight-section-title">COSTOS DE FLETE · CDMX → GOLDSBORO (USD)</div>
+        <div class="freight-row"><label>Seguro de mercancía</label><input class="freight-input" id="fc-seguro" type="number" value="300" oninput="calcFreight()"></div>
+        <div class="freight-row"><label>Custodia CDMX – Veracruz</label><input class="freight-input" id="fc-custodia" type="number" value="900" oninput="calcFreight()"></div>
+        <div class="freight-row"><label>Flete CDMX – Veracruz <span>(BASE SENCILLO / MSC)</span></label><input class="freight-input" id="fc-flete-mx" type="number" value="1849.50" oninput="calcFreight()"></div>
+        <div class="freight-row"><label>Despacho aduanal exportación</label><input class="freight-input" id="fc-aduana-exp" type="number" value="550" oninput="calcFreight()"></div>
+        <div class="freight-row"><label>Flete marítimo Veracruz – Charleston</label><input class="freight-input" id="fc-maritimo" type="number" value="3223" oninput="calcFreight()"></div>
+        <div class="freight-row"><label>Flete Charleston – Goldsboro</label><input class="freight-input" id="fc-flete-us" type="number" value="1351" oninput="calcFreight()"></div>
+
+        <div class="freight-tcx-row">
+          <label>Tipo de cambio MXN/USD <span>para convertir mercancía a USD</span></label>
+          <input class="freight-input" id="fc-tcx" type="number" value="17.50" step="0.01" oninput="calcFreight()">
+        </div>
+
+        <div class="freight-totals" id="freight-totals">
+          <div class="ft"><div class="fl">Flete total (USD)</div><div class="fv" id="ft-flete">$0</div></div>
+          <div class="ft"><div class="fl">Mercancía (USD)</div><div class="fv" id="ft-merch">$0</div></div>
+          <div class="ft"><div class="fl">Total landed (USD)</div><div class="fv" id="ft-total">$0</div></div>
+          <div class="ft highlight"><div class="fl">Costo / caja (USD)</div><div class="fv" id="ft-percaja">—</div></div>
+        </div>
+      </div>
+
+      <!-- RIGHT: timeline -->
+      <div>
+        <div class="freight-section-title">LÍNEA DE TIEMPO · FECHA DE ORDEN</div>
+        <div class="freight-row" style="margin-bottom:12px">
+          <label>Fecha de la orden <span style="font-size:9px;color:var(--muted)">zarpe: viernes</span></label>
+          <input class="freight-input" id="fc-fecha" type="date" style="width:130px" oninput="calcTimeline()">
+        </div>
+        <div class="timeline-wrap">
+          <div class="timeline" id="timeline"></div>
+        </div>
+        <div id="tl-arrival" style="margin-top:10px;font-size:11px;font-family:'DM Mono',monospace;color:var(--green);font-weight:700;text-align:center"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SEARCH -->
+<div class="search-bar">
+  <input class="search-input" type="text" placeholder="Buscar producto…" id="search" oninput="filterTable()">
+  <button class="filter-btn active" onclick="setCategory('', this)">Todos</button>
+  <button class="filter-btn" onclick="setCategory('BEBIDAS', this)">Bebidas</button>
+  <button class="filter-btn" onclick="setCategory('BOING', this)">BOING</button>
+  <button class="filter-btn" onclick="setCategory('CHETOS', this)">Chetos/Doritos</button>
+  <button class="filter-btn" onclick="setCategory('TAKIS', this)">Barcel</button>
+  <button class="filter-btn" onclick="setCategory('OTROS', this)">Otros</button>
+  <button class="only-selected" id="btn-selected" onclick="toggleSelected()">Solo seleccionados</button>
+</div>
+
+<div class="table-wrap" id="table-wrap"></div>
+
+<!-- ORDER MODAL -->
+<div class="order-overlay" id="overlay" onclick="closeIfOutside(event)">
+  <div class="order-modal">
+    <div class="order-modal-header">
+      <div>
+        <h2>ORDEN DE COMPRA</h2>
+        <p id="order-date"></p>
+      </div>
+      <button class="btn-close" onclick="closeOrder()">✕</button>
+    </div>
+
+    <div class="order-container-summary" id="order-container-summary"></div>
+
+    <div class="order-modal-body" id="order-body"></div>
+    <div class="order-modal-footer">
+      <div class="totals-grid">
+        <div class="total-item">
+          <div class="label">Total cajas</div>
+          <div class="value" id="order-cajas">0</div>
+        </div>
+        <div class="total-item">
+          <div class="label">Volumen total</div>
+          <div class="value" id="order-cbm">0.00 m³</div>
+        </div>
+        <div class="total-item">
+          <div class="label">Peso total</div>
+          <div class="value" id="order-peso">0 kg</div>
+        </div>
+        <div class="total-item main">
+          <div class="label">Total a facturar</div>
+          <div class="value" id="order-total">$0.00</div>
+        </div>
+      </div>
+      <button class="btn-print" onclick="window.print()">🖨 IMPRIMIR</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// 40' HC container specs
+const CONT_CBM = 76.3;   // m³ internal volume
+const CONT_KG  = 26500;  // max payload kg
+
+const products = [
+  {cat:'BEBIDAS',freshness:'6 MESES',product:'SQUIRT',desc:'8/2 LT',cbm:0.03,wt:16.85,price:228.7233},
+  {cat:'BEBIDAS',freshness:'6 MESES',product:'MANZANITA SOL',desc:'8/2 LT',cbm:0.03,wt:16.85,price:228.7233},
+  {cat:'BEBIDAS',freshness:'6 MESES',product:'MIRINDA (ENVASE DE PET)',desc:'8/2 LT',cbm:0.03,wt:16.85,price:228.7233},
+  {cat:'BEBIDAS',freshness:'6 MESES',product:'SQUIRT (ENVASE DE PET)',desc:'24/600 ML',cbm:0.014,wt:6.0,price:372.68},
+  {cat:'BEBIDAS',freshness:'6 MESES',product:'MANZANITA SOL (ENVASE DE PET)',desc:'24/600 ML',cbm:0.014,wt:6.0,price:372.68},
+  {cat:'BEBIDAS',freshness:'6 MESES',product:'MIRINDA (ENVASE DE PET)',desc:'24/600 ML',cbm:0.014,wt:6.0,price:372.68},
+  {cat:'BEBIDAS',freshness:'6 MESES',product:'Squirt (ENVASE DE VIDRIO)',desc:'24/355 ML',cbm:0.025,wt:25.0,price:534.558},
+  {cat:'BEBIDAS',freshness:'6 MESES',product:'Manzanita Sol (ENVASE DE VIDRIO)',desc:'24/355 ML',cbm:0.025,wt:25.0,price:534.558},
+  {cat:'BEBIDAS',freshness:'6 MESES',product:'Mirinda (ENVASE DE VIDRIO)',desc:'24/355 ML',cbm:0.025,wt:25.0,price:534.558},
+  {cat:'BEBIDAS',freshness:'6 MESES',product:'Pepsi (ENVASE DE VIDRIO)',desc:'24/355 ML',cbm:0.025,wt:25.0,price:534.558},
+  {cat:'BEBIDAS',freshness:'6 MESES',product:'Fresca (ENVASE DE VIDRIO)',desc:'24/500 ML',cbm:0.025,wt:25.0,price:518.658},
+  {cat:'BEBIDAS',freshness:'6 MESES',product:'Coca Cola  (ENVASE DE VIDRIO)',desc:'24/500 ML',cbm:0.025,wt:25.0,price:518.658},
+  {cat:'BEBIDAS',freshness:'6 MESES',product:'Fanta Naranja (ENVASE DE VIDRIO)',desc:'24/500 ML',cbm:0.025,wt:25.0,price:518.658},
+  {cat:'BEBIDAS',freshness:'6 MESES',product:'Fresca (ENVASE DE VIDRIO)',desc:'24/500 ML',cbm:0.025,wt:25.0,price:518.658},
+  {cat:'BEBIDAS',freshness:'6 MESES',product:'Sidral Manzana (ENVASE DE VIDRIO)',desc:'24/500 ML',cbm:0.025,wt:25.0,price:518.658},
+  {cat:'BEBIDAS',freshness:'6 MESES',product:'Sprite (ENVASE DE VIDRIO)',desc:'24/500 ML',cbm:0.025,wt:25.0,price:518.658},
+  {cat:'BEBIDAS',freshness:'6 MESES',product:'Fanta Fresa (ENVASE DE VIDRIO)',desc:'24/500 ML',cbm:0.025,wt:25.0,price:638.968},
+  {cat:'BEBIDAS',freshness:'6 MESES',product:'Yoly (ENVASE DE VIDRIO)',desc:'24/500 ML',cbm:0.025,wt:25.0,price:638.968},
+  {cat:'BOING',freshness:'7 MESES',product:'BOING MANGO TETRA SLIM 1 LT',desc:'12/1 LT',cbm:0.0184,wt:13.0,price:332.193493},
+  {cat:'BOING',freshness:'7 MESES',product:'BOING GUAYABA TETRA SLIM 1 LT',desc:'12/1 LT',cbm:0.0184,wt:13.0,price:332.193493},
+  {cat:'BOING',freshness:'7 MESES',product:'BOING DURANZO TETRA SLIM 1 LT',desc:'12/1 LT',cbm:0.0184,wt:13.0,price:332.193493},
+  {cat:'BOING',freshness:'7 MESES',product:'BOING NARANJA TETRA SLIM 1 LT',desc:'12/1 LT',cbm:0.0184,wt:13.0,price:332.193493},
+  {cat:'BOING',freshness:'7 MESES',product:'BOING FRESA TETRA SLIM 1 LT',desc:'12/1 LT',cbm:0.0184,wt:13.0,price:332.193493},
+  {cat:'BOING',freshness:'7 MESES',product:'BOING PIÑA TETRA SLIM 1 LT',desc:'12/1 LT',cbm:0.0184,wt:13.0,price:332.193493},
+  {cat:'BOING',freshness:'7 MESES',product:'BOING UVA TETRA SLIM 1 LT',desc:'12/1 LT',cbm:0.0184,wt:13.0,price:332.193493},
+  {cat:'BOING',freshness:'7 MESES',product:'BOING MANGO TETRA SLIM 500 ML',desc:'24/500ML',cbm:0.0184,wt:13.0,price:345.858462},
+  {cat:'BOING',freshness:'7 MESES',product:'BOING GUAYABA TETRA SLIM 500 ML',desc:'24/500ML',cbm:0.0184,wt:13.0,price:345.858462},
+  {cat:'BOING',freshness:'7 MESES',product:'BOING MANZANA TETRA SLIM 500 ML',desc:'24/500ML',cbm:0.0184,wt:13.0,price:345.858462},
+  {cat:'BOING',freshness:'7 MESES',product:'BOING DURAZNO TETRA SLIM 500 ML',desc:'24/500ML',cbm:0.0184,wt:13.0,price:345.858462},
+  {cat:'BOING',freshness:'7 MESES',product:'BOING UVA TETRA SLIM 500 ML',desc:'24/500ML',cbm:0.0184,wt:13.0,price:345.858462},
+  {cat:'BOING',freshness:'7 MESES',product:'BOING GUANABANA TETRA SLIM 500 ML',desc:'24/500ML',cbm:0.0184,wt:13.0,price:345.858462},
+  {cat:'BOING',freshness:'7 MESES',product:'BOING NARANJA TETRA SLIM 500 ML',desc:'24/500ML',cbm:0.0184,wt:13.0,price:345.858462},
+  {cat:'BOING',freshness:'7 MESES',product:'BOING FRESA TETRA SLIM 500 ML',desc:'24/500ML',cbm:0.0184,wt:13.0,price:345.858462},
+  {cat:'BOING',freshness:'7 MESES',product:'BOING MANGO (ENVASE RETRONABLE VIDRIO) 355 ML',desc:'24/355 ML',cbm:0.025,wt:16.55,price:617.974646},
+  {cat:'BOING',freshness:'7 MESES',product:'BOING GUAYABA (ENVASE RETRONABLE VIDRIO) 355 ML',desc:'24/355 ML',cbm:0.025,wt:16.55,price:617.974646},
+  {cat:'BOING',freshness:'7 MESES',product:'BOING FRESA (ENVASE RETRONABLE VIDRIO) 355 ML',desc:'24/355 ML',cbm:0.025,wt:16.55,price:617.974646},
+  {cat:'BOING',freshness:'7 MESES',product:'BOING TAMARINDO (ENVASE RETRONABLE VIDRIO) 355 ML',desc:'24/355 ML',cbm:0.025,wt:16.55,price:617.974646},
+  {cat:'BOING',freshness:'7 MESES',product:'BOING UVA (ENVASE RETRONABLE VIDRIO) 355 ML',desc:'24/355 ML',cbm:0.025,wt:16.55,price:617.974646},
+  {cat:'BOING',freshness:'7 MESES',product:'BOING UVA (ENVASE RETRONABLE VIDRIO) 355 ML',desc:'24/355 ML',cbm:0.025,wt:16.55,price:617.974646},
+  {cat:'BOING',freshness:'7 MESES',product:'BOING MANGO (NO RETORNABLE VIDRIO)',desc:'24/355 ML',cbm:0.025,wt:16.55,price:385.014646},
+  {cat:'BOING',freshness:'7 MESES',product:'BOING GUAYABA (NO RETORNABLE VIDRIO)',desc:'24/355 ML',cbm:0.025,wt:16.55,price:385.014646},
+  {cat:'BOING',freshness:'7 MESES',product:'BOING FRESA (NO RETORNABLE VIDRIO)',desc:'24/355 ML',cbm:0.025,wt:16.55,price:385.014646},
+  {cat:'BOING',freshness:'7 MESES',product:'BOING UVA (NO RETORNABLE VIDRIO)',desc:'24/355 ML',cbm:0.025,wt:16.55,price:385.014646},
+  {cat:'BOING',freshness:'7 MESES',product:'BOING MANGO (TETRA BRIK) 250 ML',desc:'27/250 ML',cbm:0.0096,wt:7.5,price:253.000767},
+  {cat:'BOING',freshness:'7 MESES',product:'BOING GUAYABA (TETRA BRIK) 250 ML',desc:'27/250 ML',cbm:0.0096,wt:7.5,price:253.000767},
+  {cat:'BOING',freshness:'7 MESES',product:'BOING MANZANA (TETRA BRIK) 250 ML',desc:'27/250 ML',cbm:0.0096,wt:7.5,price:253.000767},
+  {cat:'BOING',freshness:'7 MESES',product:'BOING PIÑA (TETRA BRIK) 250 ML',desc:'27/250 ML',cbm:0.0096,wt:7.5,price:253.000767},
+  {cat:'BOING',freshness:'7 MESES',product:'BOING DURAZNO (TETRA BRIK) 250 ML',desc:'27/250 ML',cbm:0.0096,wt:7.5,price:253.000767},
+  {cat:'BOING',freshness:'7 MESES',product:'BOING FRESA (TETRA BRIK) 250 ML',desc:'27/250 ML',cbm:0.0096,wt:7.5,price:253.000767},
+  {cat:'BOING',freshness:'7 MESES',product:'BOING UVA (TETRA BRIK) 250 ML',desc:'27/250 ML',cbm:0.0096,wt:7.5,price:253.000767},
+  {cat:'BOING',freshness:'7 MESES',product:'BOING NARANJA (TETRA BRIK) 250 ML',desc:'27/250 ML',cbm:0.0096,wt:7.5,price:253.000767},
+  {cat:'BOING',freshness:'7 MESES',product:'BOING MANGO (LATA)',desc:'24/340 ML',cbm:0.01404,wt:9.0,price:328.742833},
+  {cat:'BOING',freshness:'7 MESES',product:'BOING GUAYABA (LATA)',desc:'24/340 ML',cbm:0.01404,wt:9.0,price:328.742833},
+  {cat:'BOING',freshness:'7 MESES',product:'BOING FRESA (LATA)',desc:'24/340 ML',cbm:0.01404,wt:9.0,price:328.742833},
+  {cat:'BOING',freshness:'7 MESES',product:'BOING DURAZNO (LATA)',desc:'24/340 ML',cbm:0.01404,wt:9.0,price:328.742833},
+  {cat:'OTROS',freshness:'4 MESES',product:'FRUTSI',desc:'24/250 ML',cbm:0.013,wt:6.35,price:121.3733},
+  {cat:'OTROS',freshness:'4 MESES',product:'ALPURA MEDIA CREMA             (250ml)',desc:'27/250 ML',cbm:0,wt:7.5,price:421.69},
+  {cat:'OTROS',freshness:'4 MESES',product:'Vualá Sorpresa Chocolate',desc:'10 / 6pzas /60 gr',cbm:0.0165,wt:5.5,price:975.24},
+  {cat:'OTROS',freshness:'4 MESES',product:'Vualá Sorpresa Cajeta',desc:'10 / 6pzas /60 gr',cbm:0.0165,wt:5.5,price:975.24},
+  {cat:'OTROS',freshness:'4 MESES',product:'Vualá Sorpresa Vainilla',desc:'10 / 6pzas /60 gr',cbm:0.0165,wt:5.5,price:975.24},
+  {cat:'CHETOS',freshness:'6 MESES',product:'CHETOS BOLITAS CHICO',desc:'70/43 gr',cbm:0.0578,wt:5.0,price:921.2},
+  {cat:'CHETOS',freshness:'6 MESES',product:'CHETOS BOLITAS GRANDE',desc:'20/110 gr',cbm:0.0459,wt:7.5,price:636.0},
+  {cat:'CHETOS',freshness:'6 MESES',product:'CHETOS COLMILLOS CHICO',desc:'70/29 gr',cbm:0.0578,wt:5.0,price:921.2},
+  {cat:'CHETOS',freshness:'6 MESES',product:'CHETOS COLMILLOS GRANDE',desc:'17/110 gr',cbm:0.0578,wt:7.5,price:540.6},
+  {cat:'CHETOS',freshness:'6 MESES',product:'CHETOS FLAMIN HOT CHICO',desc:'70/55 gr',cbm:0.0578,wt:5.0,price:921.2},
+  {cat:'CHETOS',freshness:'6 MESES',product:'CHETOS FLAMIN HOT GRANDE',desc:'20/145 gr',cbm:0.0289,wt:7.5,price:636.0},
+  {cat:'CHETOS',freshness:'6 MESES',product:'CHETOS TORCIDITOS CHICO',desc:'80/55 gr',cbm:0.0578,wt:5.0,price:1052.8},
+  {cat:'CHETOS',freshness:'6 MESES',product:'CHETOS TORCIDITOS GRANDE',desc:'20/145 gr',cbm:0.0289,wt:7.5,price:636.0},
+  {cat:'CHETOS',freshness:'6 MESES',product:'CHURRUMAIS CHICO',desc:'80/56 gr',cbm:0.0578,wt:5.0,price:1052.8},
+  {cat:'CHETOS',freshness:'6 MESES',product:'CHURRUMAIS GRANDE',desc:'20/185 gr',cbm:0.0289,wt:7.5,price:636.0},
+  {cat:'CHETOS',freshness:'6 MESES',product:'CHURRUMAIS FLAMAS CHICO',desc:'80/56 gr',cbm:0.0578,wt:5.0,price:1052.8},
+  {cat:'CHETOS',freshness:'6 MESES',product:'CHURRUMAIS FLAMAS GRANDE',desc:'40/185 gr',cbm:0.0578,wt:7.5,price:1272.0},
+  {cat:'CHETOS',freshness:'6 MESES',product:'CRUJITOS CHICO',desc:'60/42 gr',cbm:0.0578,wt:5.0,price:838.2},
+  {cat:'CHETOS',freshness:'6 MESES',product:'CRUJITOS GRANDE',desc:'25/120 gr',cbm:0.0578,wt:7.5,price:795.0},
+  {cat:'CHETOS',freshness:'6 MESES',product:'DORITOS INCOGNITA CHICO',desc:'70/61 gr',cbm:0.0578,wt:5.0,price:1145.9},
+  {cat:'CHETOS',freshness:'6 MESES',product:'DORITOS INCOGNITA FAMILIAR',desc:'20/220 gr',cbm:0.0578,wt:4.0,price:890.6},
+  {cat:'CHETOS',freshness:'6 MESES',product:'DORITOS NACHOS CHICO',desc:'70/61 gr',cbm:0.0578,wt:5.0,price:1145.9},
+  {cat:'CHETOS',freshness:'6 MESES',product:'DORITOS NACHOS GRANDES',desc:'24/146 gr',cbm:0.0459,wt:7.5,price:763.2},
+  {cat:'CHETOS',freshness:'6 MESES',product:'DORITOS NACHO FAMILIAR',desc:'20/220 gr',cbm:0.0578,wt:4.0,price:890.6},
+  {cat:'CHETOS',freshness:'6 MESES',product:'DORITOS PIZZEROLA CHICOS',desc:'70/61 gr',cbm:0.0578,wt:5.0,price:1145.9},
+  {cat:'CHETOS',freshness:'6 MESES',product:'DORITOS PIZZEROLA FAMILIAR',desc:'20/220 gr',cbm:0.0578,wt:4.0,price:890.6},
+  {cat:'CHETOS',freshness:'6 MESES',product:'DORITOS XTRA FLAMIN\'HOT CHICO',desc:'60/58 gr',cbm:0.0578,wt:5.0,price:982.2},
+  {cat:'CHETOS',freshness:'6 MESES',product:'DORITOS XTRA FLAMIN\'HOT FAMILIAR',desc:'20/220 gr',cbm:0.0578,wt:4.0,price:890.6},
+  {cat:'CHETOS',freshness:'6 MESES',product:'DORITOS DINAMITA LIMON Y CHILE CHICO',desc:'70/61 gr',cbm:0.0578,wt:5.0,price:1145.9},
+  {cat:'CHETOS',freshness:'6 MESES',product:'DORITOS DINAMITA LIMON Y CHILE FAMILIAR',desc:'26/220 gr',cbm:0.0578,wt:4.0,price:1157.78},
+  {cat:'CHETOS',freshness:'6 MESES',product:'DORITOS DINAMITA FLAMIN\'HOT CHICO',desc:'70/61 gr',cbm:0.0578,wt:5.0,price:1145.9},
+  {cat:'CHETOS',freshness:'6 MESES',product:'DORITOS DINAMITA FLAMIN HOT FAMILIAR',desc:'26/220 gr',cbm:0.0578,wt:4.0,price:1157.78},
+  {cat:'CHETOS',freshness:'6 MESES',product:'DORITOS 3D CHICO',desc:'70/50 gr',cbm:0.0578,wt:5.0,price:1145.9},
+  {cat:'CHETOS',freshness:'6 MESES',product:'FRITOS CHILE Y LIMON CHICO',desc:'80/60 gr',cbm:0.0578,wt:5.0,price:1117.6},
+  {cat:'CHETOS',freshness:'6 MESES',product:'FRITOS CHILE Y LIMON GRANDE',desc:'20/170 gr',cbm:0.0289,wt:7.5,price:636.0},
+  {cat:'CHETOS',freshness:'6 MESES',product:'FRITOS CHORIZO/CHIPOTLE CHICO',desc:'80/60 gr',cbm:0.0578,wt:5.0,price:1117.6},
+  {cat:'CHETOS',freshness:'6 MESES',product:'FRITOS CHORIZO/CHIPOTLE GRANDE',desc:'20/170 gr',cbm:0.0289,wt:7.5,price:636.0},
+  {cat:'CHETOS',freshness:'6 MESES',product:'FRITOS LIMON Y SAL CHICO',desc:'80/60 gr',cbm:0.0578,wt:5.0,price:1117.6},
+  {cat:'CHETOS',freshness:'6 MESES',product:'FRITOS LIMON Y SAL GRANDE',desc:'20/170 gr',cbm:0.0289,wt:7.5,price:636.0},
+  {cat:'CHETOS',freshness:'6 MESES',product:'PAKE TAXO BOTANERO FAMILIAR',desc:'10/255 gr',cbm:0.0578,wt:4.0,price:445.3},
+  {cat:'CHETOS',freshness:'6 MESES',product:'PAKE TAXO MEZCLADITO GRANDE',desc:'16/170 gr',cbm:0.0578,wt:7.5,price:508.8},
+  {cat:'CHETOS',freshness:'6 MESES',product:'PAKE TAXO MEZCLADITO FAMILIAR',desc:'10/265 gr',cbm:0.0578,wt:4.0,price:445.3},
+  {cat:'CHETOS',freshness:'6 MESES',product:'PAKE TAXO XTRA FLAMIN´HOT FAMILIAR',desc:'12/215 gr',cbm:0.0578,wt:4.0,price:534.36},
+  {cat:'CHETOS',freshness:'6 MESES',product:'PAKE TAXO QUEXO FAMILIAR',desc:'12/208 gr',cbm:0.0578,wt:4.0,price:534.36},
+  {cat:'CHETOS',freshness:'6 MESES',product:'PAPAS HABANERO CHICO',desc:'60/45 gr',cbm:0.0578,wt:5.0,price:982.2},
+  {cat:'CHETOS',freshness:'6 MESES',product:'PAPAS ADOBADAS CHICO',desc:'60/45 gr',cbm:0.0578,wt:5.0,price:982.2},
+  {cat:'CHETOS',freshness:'6 MESES',product:'PAPAS ADOBADAS GRANDES',desc:'24/105 gr',cbm:0.0459,wt:7.5,price:763.2},
+  {cat:'CHETOS',freshness:'6 MESES',product:'PAPAS ADOBADAS FAMILIAR',desc:'20/160 gr',cbm:0.0578,wt:4.0,price:890.6},
+  {cat:'CHETOS',freshness:'6 MESES',product:'PAPAS SAL GRANDES',desc:'24/105 gr',cbm:0.0578,wt:7.5,price:763.2},
+  {cat:'CHETOS',freshness:'6 MESES',product:'RANCHERITOS CHICO',desc:'70/58 gr',cbm:0.0578,wt:5.0,price:977.9},
+  {cat:'CHETOS',freshness:'6 MESES',product:'RANCHERITOS GRANDE',desc:'21/145 gr',cbm:0.0459,wt:7.5,price:667.8},
+  {cat:'CHETOS',freshness:'6 MESES',product:'RANCHERITOS FAMILIAR',desc:'20/225gr',cbm:0.0578,wt:4.0,price:890.6},
+  {cat:'CHETOS',freshness:'6 MESES',product:'RUFLES SAL CHICO',desc:'60/52 gr',cbm:0.0578,wt:5.0,price:982.2},
+  {cat:'CHETOS',freshness:'6 MESES',product:'RUFFLES SAL GRANDE',desc:'30/120 gr',cbm:0.0578,wt:7.5,price:954.0},
+  {cat:'CHETOS',freshness:'6 MESES',product:'RUFLES QUESO CHICO',desc:'60/52 gr',cbm:0.0578,wt:5.0,price:982.2},
+  {cat:'CHETOS',freshness:'6 MESES',product:'RUFLES QUESO GRANDE',desc:'30/120 gr',cbm:0.0578,wt:7.5,price:954.0},
+  {cat:'CHETOS',freshness:'6 MESES',product:'TOSTITOS SALSA VERDE CHICO',desc:'70/62gr',cbm:0.0578,wt:5.0,price:1145.9},
+  {cat:'CHETOS',freshness:'6 MESES',product:'TOSTITOS SALSA VERDE GRANDE',desc:'20/175gr',cbm:0.0578,wt:7.5,price:636.0},
+  {cat:'CHETOS',freshness:'6 MESES',product:'TOSTITOS SALSA VERDE FAMILIAR',desc:'16/240gr',cbm:0.0578,wt:4.0,price:712.48},
+  {cat:'CHETOS',freshness:'6 MESES',product:'TOSTITOS FLAMIN HOT CHICO',desc:'70/62gr',cbm:0.0578,wt:5.0,price:1145.9},
+  {cat:'CHETOS',freshness:'6 MESES',product:'TOSTITOS FLAMIN HOT GRANDE',desc:'20/175gr',cbm:0.0578,wt:7.5,price:636.0},
+  {cat:'CHETOS',freshness:'6 MESES',product:'TOSTITOS FLAMIN HOT FAMILIAR',desc:'16/240gr',cbm:0.0459,wt:4.0,price:712.48},
+  {cat:'CHETOS',freshness:'6 MESES',product:'SABRITON GRANDE',desc:'10/165 gr',cbm:0.0578,wt:7.5,price:318.0},
+  {cat:'CHETOS',freshness:'6 MESES',product:'CHEETOS MIX FAMILIAR',desc:'20/190 gr',cbm:0.0578,wt:4.0,price:890.6},
+  {cat:'CHETOS',freshness:'6 MESES',product:'DORITOS MIX FAMILIAR',desc:'20/205 gr',cbm:0.0578,wt:4.0,price:890.6},
+  {cat:'CHETOS',freshness:'6 MESES',product:'RUFFLES MIX FAMILIAR',desc:'20/170 gr',cbm:0.0578,wt:4.0,price:890.6},
+  {cat:'CHETOS',freshness:'6 MESES',product:'TOSTITOS NACHOS FAMILIAR',desc:'18/220 gr',cbm:0.0578,wt:4.0,price:801.54},
+  {cat:'CHETOS',freshness:'6 MESES',product:'CHETOS POFFS GRANDE',desc:'20/110 gr',cbm:0.0459,wt:7.5,price:636.0},
+  {cat:'CHETOS',freshness:'6 MESES',product:'RECETA CRUJIENTE SAL FAMILIAR',desc:'20/160gr',cbm:0.0578,wt:4.0,price:890.6},
+  {cat:'CHETOS',freshness:'6 MESES',product:'RECETA CRUJIENTE FLAMIN\' HOT CHICO',desc:'70/41gr',cbm:0.0578,wt:5.0,price:1145.9},
+  {cat:'CHETOS',freshness:'6 MESES',product:'RECETA CRUJIENTE FLAMIN\' HOT GRANDE',desc:'30/100gr',cbm:0.0578,wt:7.5,price:954.0},
+  {cat:'CHETOS',freshness:'6 MESES',product:'RECETA CRUJIENTE FLAMIN\' HOT FAMILIAR',desc:'20/160gr',cbm:0.0578,wt:4.0,price:890.6},
+  {cat:'CHETOS',freshness:'6 MESES',product:'RECETA CRUJIENTE JALAPEÑO CHICO',desc:'70/41gr',cbm:0.0578,wt:5.0,price:1145.9},
+  {cat:'CHETOS',freshness:'6 MESES',product:'RECETA CRUJIENTE JALAPEÑO GRANDE',desc:'30/100gr',cbm:0.0578,wt:7.5,price:954.0},
+  {cat:'CHETOS',freshness:'6 MESES',product:'RECETA CRUJIENTE JALAPEÑO FAMILIAR',desc:'20/160gr',cbm:0.0578,wt:4.0,price:890.6},
+  {cat:'CHETOS',freshness:'6 MESES',product:'RECETA CRUJIENTE CHILES ROJOS CHICO',desc:'70/41gr',cbm:0.0578,wt:5.0,price:1145.9},
+  {cat:'CHETOS',freshness:'6 MESES',product:'RECETA CRUJIENTE CHILES ROJOS FAMILIAR',desc:'20/160gr',cbm:0.0578,wt:4.0,price:890.6},
+  {cat:'CHETOS',freshness:'6 MESES',product:'QUESABRITA FAMILIAR',desc:'20/160gr',cbm:0.0578,wt:4.0,price:890.6},
+  {cat:'CHETOS',freshness:'6 MESES',product:'CHETOS POFFETS QUESO CHICO',desc:'70/54gr',cbm:0.0578,wt:5.0,price:921.2},
+  {cat:'CHETOS',freshness:'6 MESES',product:'PAKE TAXO BOTANERO CHICO',desc:'35/70gr',cbm:0.0578,wt:5.0,price:572.95},
+  {cat:'CHETOS',freshness:'6 MESES',product:'PAKE TAXO MEZCLADITO CHICO',desc:'40/70gr',cbm:0.0578,wt:5.0,price:654.8},
+  {cat:'CHETOS',freshness:'6 MESES',product:'PAKE TAXO XTRA FLAMI\'HOT CHICO',desc:'35/70gr',cbm:0.0578,wt:5.0,price:572.95},
+  {cat:'CHETOS',freshness:'6 MESES',product:'PAKE TAXO QUEXO CHICO',desc:'35/70gr',cbm:0.0578,wt:5.0,price:572.95},
+  {cat:'TAKIS',freshness:'6 MESES',product:'Takis Original',desc:'48/56 gr',cbm:0.0459,wt:3.0,price:560.8512},
+  {cat:'TAKIS',freshness:'6 MESES',product:'Takis Fuego',desc:'48/56 gr',cbm:0.0459,wt:3.0,price:560.8512},
+  {cat:'TAKIS',freshness:'6 MESES',product:'Takis Fuego',desc:'20/200 gr',cbm:0.0459,wt:4.0,price:509.534},
+  {cat:'TAKIS',freshness:'6 MESES',product:'Runners',desc:'60/58 gr',cbm:0.0459,wt:3.5,price:701.064},
+  {cat:'TAKIS',freshness:'6 MESES',product:'Mini Chips',desc:'90/18 gr',cbm:0.0459,wt:2.0,price:634.617},
+  {cat:'TAKIS',freshness:'6 MESES',product:'Chips Fuego',desc:'30/42 gr',cbm:0.0459,wt:2.0,price:382.311},
+  {cat:'TAKIS',freshness:'6 MESES',product:'Chips Jalapeño',desc:'30/42 gr',cbm:0.0459,wt:2.0,price:382.311},
+  {cat:'TAKIS',freshness:'6 MESES',product:'Chips Sal',desc:'30/42 gr',cbm:0.0459,wt:2.0,price:382.311},
+  {cat:'TAKIS',freshness:'6 MESES',product:'Chips Fuego',desc:'12/170 gr',cbm:0.0459,wt:2.5,price:481.6284},
+  {cat:'TAKIS',freshness:'6 MESES',product:'Chips Jalapeño',desc:'12/170 gr',cbm:0.0459,wt:2.5,price:481.6284},
+  {cat:'CHETOS',freshness:'6 MESES',product:'Papas Barcel Toreadas',desc:'12/170 gr',cbm:0.0578,wt:2.5,price:452.0964},
+  {cat:'TAKIS',freshness:'6 MESES',product:'Big Mix Fuego',desc:'10/185 gr',cbm:0.0459,wt:2.0,price:329.667},
+  {cat:'TAKIS',freshness:'6 MESES',product:'Big Mix Queso',desc:'10/185 gr',cbm:0.0459,wt:2.0,price:329.667},
+  {cat:'TAKIS',freshness:'6 MESES',product:'Chipotles',desc:'36/55 gr',cbm:0.0459,wt:2.0,price:512.7012},
+  {cat:'TAKIS',freshness:'6 MESES',product:'Hot Nuts Multientenso',desc:'62/50 gr',cbm:0.0459,wt:3.5,price:786.7924},
+  {cat:'TAKIS',freshness:'6 MESES',product:'Hot Nuts Multientenso',desc:'35/100 gr',cbm:0.0459,wt:4.0,price:674.4745},
+  {cat:'TAKIS',freshness:'6 MESES',product:'Kiyakis',desc:'40/95 gr',cbm:0.0459,wt:4.0,price:587.644},
+  {cat:'OTROS',freshness:'18 MESES',product:'SARDINA CALMEX EN SALSA DE TOMATE',desc:'24/425G',cbm:0.013,wt:12.0,price:1003.6398},
+  {cat:'BEBIDAS',freshness:'22-24 MESES',product:'Electrolit Lima - Limon',desc:'12/625ML',cbm:0.0096,wt:8.5,price:253.316},
+  {cat:'BEBIDAS',freshness:'22-24 MESES',product:'Electrolit Ponche de Frutas',desc:'12/625ML',cbm:0.0096,wt:8.5,price:253.316},
+  {cat:'BEBIDAS',freshness:'22-24 MESES',product:'Electrolit Uva',desc:'12/625ML',cbm:0.0096,wt:8.5,price:253.316},
+  {cat:'BEBIDAS',freshness:'22-24 MESES',product:'Electrolit Naranja - Mandarina',desc:'12/625ML',cbm:0.0096,wt:8.5,price:253.316},
+  {cat:'BEBIDAS',freshness:'22-24 MESES',product:'Electrolit Mora Azul',desc:'12/625ML',cbm:0.0096,wt:8.5,price:253.316},
+  {cat:'BEBIDAS',freshness:'22-24 MESES',product:'Electrolit Fresa-Kiwi',desc:'12/625ML',cbm:0.0096,wt:8.5,price:253.316},
+  {cat:'BEBIDAS',freshness:'22-24 MESES',product:'Electrolit Coco',desc:'12/625ML',cbm:0.0096,wt:8.5,price:253.316},
+  {cat:'BEBIDAS',freshness:'22-24 MESES',product:'Electrolit Manzana',desc:'12/625ML',cbm:0.0096,wt:8.5,price:253.316},
+  {cat:'BEBIDAS',freshness:'22-24 MESES',product:'Electrolit Fresa',desc:'12/625ML',cbm:0.0096,wt:8.5,price:253.316},
+  {cat:'BEBIDAS',freshness:'22-24 MESES',product:'Electrolit Piña',desc:'12/625ML',cbm:0.0096,wt:8.5,price:253.316},
+  {cat:'BEBIDAS',freshness:'10 MESES',product:'CLAMATO ALMEJA (ORIGINAL) VIDRIO',desc:'24/ 296 ml',cbm:0.0156,wt:11.5,price:394.848},
+  {cat:'BEBIDAS',freshness:'10 MESES',product:'CLAMATO ALMEJA (ORIGINAL) VIDRIO',desc:'12/473 ml',cbm:0.01188,wt:8.5,price:264.9024},
+  {cat:'BEBIDAS',freshness:'10 MESES',product:'CLAMATO ALMEJA (ORIGINAL) PET',desc:'12/946 ml',cbm:0.02002,wt:12.5,price:460.6848},
+  {cat:'BEBIDAS',freshness:'10 MESES',product:'CLAMATO ALMEJA (ORIGINAL) PET',desc:'8/ 1.89 L',cbm:0.0288,wt:16.0,price:450.3168},
+  {cat:'BEBIDAS',freshness:'10 MESES',product:'CLAMATO CUBANO VIDRIO',desc:'12/473 ml',cbm:0.01188,wt:8.5,price:264.9024},
+  {cat:'BEBIDAS',freshness:'10 MESES',product:'CLAMATO CUBANO PET',desc:'12/946 ml',cbm:0.02002,wt:12.5,price:460.6848},
+  {cat:'OTROS',freshness:'5 MESES',product:'KINDER DELICE',desc:'14 PZS/10 DISP',cbm:0.032175,wt:6.1,price:1129.596571},
+  {cat:'OTROS',freshness:'12 MESES',product:'BETAMEX LANZA',desc:'6/50 PZAS',cbm:0.04995,wt:14.5,price:880.002922},
+  {cat:'OTROS',freshness:'12 MESES',product:'BUBBALOO FRESA',desc:'32 Paq /47 Pzas',cbm:0.043428,wt:10.0,price:1280.16},
+  {cat:'OTROS',freshness:'12 MESES',product:'BUBBALOO TUTIFRUTI',desc:'32 Paq /47 Pzas',cbm:0.043428,wt:10.0,price:1280.16},
+  {cat:'OTROS',freshness:'12 MESES',product:'BUBBALOO YERBABUENA',desc:'32 Paq /47 Pzas',cbm:0.043428,wt:10.0,price:1280.16},
+  {cat:'OTROS',freshness:'12 MESES',product:'BUBBALOO PLATANO',desc:'32 Paq /47 Pzas',cbm:0.043428,wt:10.0,price:1280.16},
+  {cat:'OTROS',freshness:'12 MESES',product:'BUBBALOO MORA AZUL',desc:'32 Paq /47 Pzas',cbm:0.043428,wt:10.0,price:1280.16},
+  {cat:'OTROS',freshness:'12 MESES',product:'BUBBALOO MENTA',desc:'32 Paq /47 Pzas',cbm:0.043428,wt:10.0,price:1280.16},
+  {cat:'OTROS',freshness:'12 MESES',product:'Hoja de Tamal. (delgada)',desc:'1/25/60 hojas',cbm:0,wt:0,price:920.0},
+];
+
+let quantities = {};
+let currentCat = '';
+let onlySelected = false;
+
+function fmt(n){ return '$'+n.toLocaleString('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+function fmtn(n,d=2){ return n.toLocaleString('es-MX',{minimumFractionDigits:d,maximumFractionDigits:d}); }
+
+function getStatus(pct){
+  if(pct>=100) return 'danger';
+  if(pct>=80) return 'warn';
+  return 'ok';
+}
+
+function updateSummary(){
+  let totalCajas=0, totalMXN=0, totalCBM=0, totalKG=0;
+  products.forEach((p,i)=>{
+    const q=quantities[i]||0;
+    totalCajas+=q; totalMXN+=q*p.price;
+    totalCBM+=q*p.cbm; totalKG+=q*p.wt;
+  });
+  document.getElementById('total-cajas').textContent=totalCajas.toLocaleString('es-MX');
+  document.getElementById('total-mxn').textContent=fmt(totalMXN);
+  document.getElementById('total-peso').textContent=fmtn(totalKG,0);
+  document.getElementById('total-cbm').textContent=fmtn(totalCBM,2);
+
+  const cbmPct=Math.min((totalCBM/CONT_CBM)*100,100);
+  const kgPct=Math.min((totalKG/CONT_KG)*100,100);
+  const cbmSt=getStatus(cbmPct), kgSt=getStatus(kgPct);
+
+  // bars
+  const bCbm=document.getElementById('bar-cbm');
+  bCbm.style.width=cbmPct.toFixed(1)+'%'; bCbm.className='bar-fill '+cbmSt;
+  document.getElementById('bar-cbm-used').textContent=fmtn(totalCBM,2);
+  document.getElementById('bar-cbm-pct').textContent=fmtn(cbmPct,1)+'% utilizado · quedan '+fmtn(CONT_CBM-totalCBM,2)+' m³';
+
+  const bPeso=document.getElementById('bar-peso');
+  bPeso.style.width=kgPct.toFixed(1)+'%'; bPeso.className='bar-fill '+kgSt;
+  document.getElementById('bar-peso-used').textContent=fmtn(totalKG,0);
+  document.getElementById('bar-peso-pct').textContent=fmtn(kgPct,1)+'% utilizado · quedan '+fmtn(CONT_KG-totalKG,0)+' kg';
+
+  // stats
+  const pilCbm=document.getElementById('pill-cbm'), pilPeso=document.getElementById('pill-peso');
+  pilCbm.className='summary-pill '+cbmSt; pilPeso.className='summary-pill '+kgSt;
+
+  document.getElementById('cs-cbm-free').textContent=fmtn(CONT_CBM-totalCBM,2);
+  document.getElementById('cs-cbm-free').className='cv '+cbmSt;
+  document.getElementById('cs-peso-free').textContent=fmtn(CONT_KG-totalKG,0)+' kg';
+  document.getElementById('cs-peso-free').className='cv '+kgSt;
+
+  const limitFactor = cbmPct>=kgPct ? 'Volumen':'Peso';
+  const maxPct=Math.max(cbmPct,kgPct);
+  const fEl=document.getElementById('cs-factor');
+  fEl.textContent=maxPct>0?limitFactor:'—';
+  fEl.className='cv '+(maxPct>0?getStatus(maxPct):'');
+
+  // Recalculate freight landed cost
+  if(typeof calcFreight === 'function') calcFreight();
+}
+
+function setQty(idx,val){
+  const v=Math.max(0,parseInt(val)||0);
+  quantities[idx]=v;
+  const inp=document.getElementById('qty-'+idx);
+  const totalEl=document.getElementById('tot-'+idx);
+  const row=document.getElementById('row-'+idx);
+  if(inp) inp.value=v;
+  if(totalEl){ const t=v*products[idx].price; totalEl.textContent=t>0?fmt(t):'—'; totalEl.className='td-total'+(t===0?' zero':''); }
+  if(row) row.className=v>0?'selected':'';
+  updateSummary();
+}
+function changeQty(idx,delta){ setQty(idx,(quantities[idx]||0)+delta); }
+
+function setCategory(cat,btn){
+  currentCat=cat;
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderTable();
+}
+function toggleSelected(){
+  onlySelected=!onlySelected;
+  document.getElementById('btn-selected').classList.toggle('active',onlySelected);
+  renderTable();
+}
+function filterTable(){ renderTable(); }
+
+const catLabels={BEBIDAS:'BEBIDAS',BOING:'BOING',CHETOS:'CHETOS / DORITOS / FRITURAS SABRITAS',TAKIS:'BARCEL / TAKIS',OTROS:'OTROS PRODUCTOS'};
+
+function renderTable(){
+  const search=document.getElementById('search').value.toLowerCase();
+  const wrap=document.getElementById('table-wrap');
+  let filtered=products.map((p,i)=>({...p,idx:i})).filter(p=>{
+    if(currentCat){
+      if(currentCat==='BEBIDAS'&&p.cat!=='BEBIDAS') return false;
+      if(currentCat==='BOING'&&p.cat!=='BOING') return false;
+      if(currentCat==='CHETOS'&&p.cat!=='CHETOS') return false;
+      if(currentCat==='TAKIS'&&p.cat!=='TAKIS') return false;
+      if(currentCat==='OTROS'&&p.cat!=='OTROS') return false;
+    }
+    if(search&&!p.product.toLowerCase().includes(search)&&!p.desc.toLowerCase().includes(search)) return false;
+    if(onlySelected&&!(quantities[p.idx]>0)) return false;
+    return true;
+  });
+  if(filtered.length===0){
+    wrap.innerHTML='<div class="empty-state"><div style="font-size:30px">📦</div><p>No hay productos que coincidan</p></div>';
+    return;
+  }
+  const groups={};
+  filtered.forEach(p=>{ if(!groups[p.cat]) groups[p.cat]=[]; groups[p.cat].push(p); });
+  let html='';
+  const catOrder=['BEBIDAS','BOING','CHETOS','TAKIS','OTROS'];
+  catOrder.forEach(cat=>{
+    if(!groups[cat]) return;
+    html+=`<div class="category-header"><h2>${catLabels[cat]||cat}</h2><div class="line"></div></div>`;
+    html+=`<table><thead><tr>
+      <th>Producto</th><th>Presentación</th><th>Frescura</th>
+      <th class="right">Precio Caja</th><th class="center">m³/caja</th><th class="center">kg/caja</th>
+      <th class="center">Cantidad</th><th class="right">Total MXN</th>
+    </tr></thead><tbody>`;
+    groups[cat].forEach(p=>{
+      const q=quantities[p.idx]||0, tot=q*p.price;
+      const cbmStr=p.cbm>0?fmtn(p.cbm,4):'<span class="no-dim">—</span>';
+      const wtStr=p.wt>0?fmtn(p.wt,2):'<span class="no-dim">—</span>';
+      html+=`<tr id="row-${p.idx}" class="${q>0?'selected':''}">
+        <td class="td-product">${p.product}</td>
+        <td class="td-desc">${p.desc}</td>
+        <td class="td-freshness">${p.freshness}</td>
+        <td class="td-price">${fmt(p.price)}</td>
+        <td class="td-dim">${cbmStr}</td>
+        <td class="td-dim">${wtStr}</td>
+        <td class="qty-cell">
+          <div class="qty-control">
+            <button class="qty-btn" onclick="changeQty(${p.idx},-1)">−</button>
+            <input class="qty-input" id="qty-${p.idx}" type="number" min="0" value="${q}"
+              onchange="setQty(${p.idx},this.value)" oninput="setQty(${p.idx},this.value)">
+            <button class="qty-btn" onclick="changeQty(${p.idx},1)">+</button>
+          </div>
+        </td>
+        <td id="tot-${p.idx}" class="td-total${tot===0?' zero':''}">${tot>0?fmt(tot):'—'}</td>
+      </tr>`;
+    });
+    html+='</tbody></table>';
+  });
+  wrap.innerHTML=html;
+}
+
+function openOrder(){
+  const selected=products.map((p,i)=>({...p,qty:quantities[i]||0})).filter(p=>p.qty>0);
+  const now=new Date();
+  document.getElementById('order-date').textContent=now.toLocaleDateString('es-MX',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+
+  let totalCajas=0,totalMXN=0,totalCBM=0,totalKG=0;
+  selected.forEach(p=>{ totalCajas+=p.qty; totalMXN+=p.qty*p.price; totalCBM+=p.qty*p.cbm; totalKG+=p.qty*p.wt; });
+
+  // Container summary
+  const cbmPct=Math.min((totalCBM/CONT_CBM)*100,100);
+  const kgPct=Math.min((totalKG/CONT_KG)*100,100);
+  const cbmSt=getStatus(cbmPct), kgSt=getStatus(kgPct);
+  const ocs=document.getElementById('order-container-summary');
+  ocs.innerHTML=`
+    <div class="ocs-title">📦 Contenedor 40' HC</div>
+    <div class="ocs-bar-wrap">
+      <div class="ocs-bar-label">VOLUMEN — ${fmtn(totalCBM,2)} / ${CONT_CBM} m³ (${fmtn(cbmPct,1)}%)</div>
+      <div class="ocs-bar-track"><div class="ocs-bar-fill ${cbmSt}" style="width:${cbmPct.toFixed(1)}%"></div></div>
+      <div class="ocs-bar-label">PESO — ${fmtn(totalKG,0)} / ${CONT_KG.toLocaleString('es-MX')} kg (${fmtn(kgPct,1)}%)</div>
+      <div class="ocs-bar-track"><div class="ocs-bar-fill ${kgSt}" style="width:${kgPct.toFixed(1)}%"></div></div>
+    </div>
+    <div class="ocs-stat"><div class="l">CBM libre</div><div class="v ${cbmSt}">${fmtn(CONT_CBM-totalCBM,2)} m³</div></div>
+    <div class="ocs-stat"><div class="l">Peso libre</div><div class="v ${kgSt}">${fmtn(CONT_KG-totalKG,0)} kg</div></div>
+    <div class="ocs-stat"><div class="l">Factor lim.</div><div class="v">${cbmPct>=kgPct?'Volumen':'Peso'}</div></div>
+  `;
+
+  const body=document.getElementById('order-body');
+  if(selected.length===0){
+    body.innerHTML='<div class="empty-state"><div style="font-size:30px">🛒</div><p>No hay productos seleccionados.</p></div>';
+    document.getElementById('order-cajas').textContent='0';
+    document.getElementById('order-cbm').textContent='0.00 m³';
+    document.getElementById('order-peso').textContent='0 kg';
+    document.getElementById('order-total').textContent='$0.00';
+    document.getElementById('overlay').classList.add('open');
+    return;
+  }
+
+  const groups={};
+  selected.forEach(p=>{ if(!groups[p.cat]) groups[p.cat]=[]; groups[p.cat].push(p); });
+  let html='<table class="order-table"><thead><tr><th>#</th><th>Producto</th><th>Pres.</th><th class="r">$/Caja</th><th class="r">Cajas</th><th class="r">m³ total</th><th class="r">kg total</th><th class="r">Total MXN</th></tr></thead><tbody>';
+  let n=1;
+  const catOrder=['BEBIDAS','BOING','CHETOS','TAKIS','OTROS'];
+  catOrder.forEach(cat=>{
+    if(!groups[cat]) return;
+    html+=`<tr><td colspan="8" style="padding:10px 6px 3px;font-size:9px;font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:1.5px;color:var(--accent2)">${catLabels[cat]||cat}</td></tr>`;
+    groups[cat].forEach(p=>{
+      html+=`<tr>
+        <td style="color:var(--muted);font-family:'DM Mono',monospace;font-size:10px">${n++}</td>
+        <td style="font-weight:600;font-size:12px">${p.product}</td>
+        <td class="r" style="color:var(--muted);font-size:10px">${p.desc}</td>
+        <td class="r">${fmt(p.price)}</td>
+        <td class="r bold">${p.qty}</td>
+        <td class="r" style="font-family:'DM Mono',monospace;font-size:11px;color:var(--blue)">${p.cbm>0?fmtn(p.qty*p.cbm,3):'—'}</td>
+        <td class="r" style="font-family:'DM Mono',monospace;font-size:11px">${fmtn(p.qty*p.wt,1)}</td>
+        <td class="r bold">${fmt(p.qty*p.price)}</td>
+      </tr>`;
+    });
+  });
+  html+=`<tr style="border-top:2px solid var(--border)">
+    <td colspan="4" style="padding-top:10px;font-weight:700;font-size:12px">TOTAL</td>
+    <td class="r bold" style="padding-top:10px">${totalCajas}</td>
+    <td class="r" style="padding-top:10px;font-family:'DM Mono',monospace;color:var(--blue);font-weight:700">${fmtn(totalCBM,3)}</td>
+    <td class="r" style="padding-top:10px;font-family:'DM Mono',monospace;font-weight:700">${fmtn(totalKG,1)}</td>
+    <td class="r bold" style="padding-top:10px;color:var(--accent);font-size:14px">${fmt(totalMXN)}</td>
+  </tr>`;
+  html+='</tbody></table>';
+  body.innerHTML=html;
+
+  document.getElementById('order-cajas').textContent=totalCajas.toLocaleString('es-MX');
+  document.getElementById('order-cbm').textContent=fmtn(totalCBM,2)+' m³';
+  document.getElementById('order-peso').textContent=fmtn(totalKG,0)+' kg';
+  document.getElementById('order-total').textContent=fmt(totalMXN);
+  document.getElementById('overlay').classList.add('open');
+}
+
+function closeOrder(){ document.getElementById('overlay').classList.remove('open'); }
+function closeIfOutside(e){ if(e.target===document.getElementById('overlay')) closeOrder(); }
+
+// ── FREIGHT & TIMELINE ──────────────────────────────────────────────────────
+
+let freightOpen = false;
+function toggleFreight(){
+  freightOpen = !freightOpen;
+  document.getElementById('freight-body').classList.toggle('open', freightOpen);
+  document.getElementById('freight-arrow').classList.toggle('open', freightOpen);
+}
+
+function getFreightInputs(){
+  const v = id => parseFloat(document.getElementById(id).value)||0;
+  return {
+    seguro:   v('fc-seguro'),
+    custodia: v('fc-custodia'),
+    fleteMx:  v('fc-flete-mx'),
+    aduana:   v('fc-aduana-exp'),
+    maritimo: v('fc-maritimo'),
+    fleteUs:  v('fc-flete-us'),
+    tcx:      v('fc-tcx') || 17.5,
+  };
+}
+
+function calcFreight(){
+  const f = getFreightInputs();
+  const totalFlete = f.seguro + f.custodia + f.fleteMx + f.aduana + f.maritimo + f.fleteUs;
+
+  // Total merchandise in MXN → USD
+  let totalMXN = 0;
+  products.forEach((p,i) => totalMXN += (quantities[i]||0) * p.price);
+  const totalMerchUSD = totalMXN / f.tcx;
+
+  // Total cajas
+  let totalCajas = 0;
+  products.forEach((p,i) => totalCajas += (quantities[i]||0));
+
+  const totalLanded = totalFlete + totalMerchUSD;
+  const perCaja = totalCajas > 0 ? totalLanded / totalCajas : 0;
+
+  const fmtU = n => '$'+n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+  document.getElementById('ft-flete').textContent = fmtU(totalFlete);
+  document.getElementById('ft-merch').textContent = fmtU(totalMerchUSD);
+  document.getElementById('ft-total').textContent = fmtU(totalLanded);
+  document.getElementById('ft-percaja').textContent = totalCajas > 0 ? fmtU(perCaja) : '—';
+
+  // Header summary
+  document.getElementById('fsi-flete').textContent = fmtU(totalFlete);
+  document.getElementById('fsi-landed').textContent = totalCajas > 0 ? fmtU(perCaja)+'/cj' : '—';
+
+  calcTimeline();
+}
+
+// Timeline steps from the screenshot
+const TL_STEPS = [
+  { label: 'Orden\nde compra',       days: 0  },
+  { label: 'Recepción\ny preparación', days: 10 },
+  { label: 'Tránsito\na puerto',     days: 11 },
+  { label: 'Despacho\nexportación',  days: 16 },
+  { label: 'Zarpe\nVeracruz',        days: 16 },
+  { label: 'Llegada\nCharleston',    days: 32 },
+  { label: 'Despacho\nimportación',  days: 35 },
+  { label: 'Bodega\nGoldsboro',      days: 37 },
+];
+
+function addDays(date, n){
+  const d = new Date(date);
+  d.setDate(d.getDate() + n);
+  return d;
+}
+
+function nextFriday(date){
+  // Zarpe es viernes — find next Friday on or after date + 11 days (transit to port)
+  const d = new Date(date);
+  d.setDate(d.getDate() + 11); // after transit to port
+  const dow = d.getDay(); // 0=Sun 5=Fri
+  const diff = (5 - dow + 7) % 7;
+  d.setDate(d.getDate() + diff);
+  return d;
+}
+
+function fmtDate(d){
+  return d.toLocaleDateString('es-MX',{day:'2-digit',month:'short'});
+}
+
+function calcTimeline(){
+  const fechaStr = document.getElementById('fc-fecha').value;
+  const tl = document.getElementById('timeline');
+  const arrival = document.getElementById('tl-arrival');
+
+  if(!fechaStr){ tl.innerHTML = '<div style="color:var(--muted);font-size:11px;padding:10px 0">Selecciona una fecha de orden para ver la línea de tiempo</div>'; arrival.textContent=''; return; }
+
+  const base = new Date(fechaStr + 'T12:00:00');
+  // Zarpe siempre viernes — recalculate based on transit
+  const zarpe = nextFriday(base);
+  const zarpeOffset = Math.round((zarpe - base) / 86400000);
+
+  const steps = [
+    { label: 'Orden',              date: base,                              days: 0,                emoji: '📋' },
+    { label: 'Recep. y prep.',     date: addDays(base, 10),                 days: 10,               emoji: '🏭' },
+    { label: 'Tránsito\na puerto', date: addDays(base, zarpeOffset - 1),    days: zarpeOffset - 1,  emoji: '🚛' },
+    { label: 'Zarpe\nVeracruz',    date: zarpe,                             days: zarpeOffset,       emoji: '🚢' },
+    { label: 'Llegada\nCharleston',date: addDays(zarpe, 16),                days: zarpeOffset + 16, emoji: '⚓' },
+    { label: 'Despacho\nimport.',  date: addDays(zarpe, 19),                days: zarpeOffset + 19, emoji: '🛃' },
+    { label: 'Bodega\nGoldsboro', date: addDays(zarpe, 21),                 days: zarpeOffset + 21, emoji: '✅' },
+  ];
+
+  let html = '';
+  steps.forEach((s, i) => {
+    const isLast = i === steps.length - 1;
+    const dotClass = i === 0 ? 'done' : (i === steps.length-1 ? 'active' : '');
+    html += `<div class="tl-step">
+      <div class="tl-connector">
+        ${i > 0 ? '<div class="tl-line"></div>' : '<div style="flex:1"></div>'}
+        <div class="tl-dot ${dotClass}">${s.emoji}</div>
+        ${!isLast ? '<div class="tl-line"></div>' : '<div style="flex:1"></div>'}
+      </div>
+      <div class="tl-label">${s.label.replace('\n','<br>')}</div>
+      <div class="tl-date">${fmtDate(s.date)}</div>
+      <div class="tl-days">${i===0 ? 'Día 0' : '+'+s.days+'d'}</div>
+    </div>`;
+  });
+
+  tl.innerHTML = html;
+  const llegada = steps[steps.length-1].date;
+  arrival.textContent = `📦 Llegada estimada a Goldsboro: ${llegada.toLocaleDateString('es-MX',{weekday:'long',day:'2-digit',month:'long',year:'numeric'})} · Día +${steps[steps.length-1].days}`;
+}
+
+// Initialize date to today and run calcs
+document.getElementById('fc-fecha').value = new Date().toISOString().split('T')[0];
+calcFreight();
+
+renderTable();
+updateSummary();
+</script>
+</body>
+</html>
